@@ -1,0 +1,67 @@
+// pedidos.proto — el contrato formal entre servicios
+syntax = "proto3";
+
+package pedidos;
+
+// Definición del servicio — qué funciones expone
+service PedidosService
+{
+    // Llamada simple: un request, una respuesta
+    rpc ObtenerPedido(ObtenerPedidoRequest) returns (Pedido);
+    rpc CrearPedido(CrearPedidoRequest) returns (Pedido);
+
+    // Server streaming: el servidor envía múltiples respuestas
+    // Útil para actualizar el estado del pedido en tiempo real
+    rpc SeguirPedido(SeguirPedidoRequest) returns (stream EstadoPedido);
+
+    // Bidireccional: ambos lados envían y reciben streams
+    // Útil para tracking GPS en tiempo real
+    rpc TrackingEnTiempoReal(stream UbicacionCliente) returns (stream UbicacionRepartidor);
+}
+
+// Mensajes — los tipos de datos
+message ObtenerPedidoRequest
+{
+    string pedido_id = 1;
+}
+
+message CrearPedidoRequest
+{
+    string cliente_id = 1;
+    string restaurante_id = 2;
+    repeated ItemPedido items = 3; // "repeated" = array
+}
+
+message ItemPedido
+{
+    string producto_id = 1;
+    int32 cantidad = 2;
+    double precio_unitario = 3;
+}
+
+message Pedido
+{
+    string id = 1;
+    string cliente_id = 2;
+    string restaurante_id = 3;
+    repeated ItemPedido items = 4;
+    double total = 5;
+    EstadoPedidoEnum estado = 6;
+    int64 creado_en = 7; // timestamp unix
+}
+
+message EstadoPedido
+{
+    string pedido_id = 1;
+    EstadoPedidoEnum estado = 2;
+    string descripcion = 3;
+}
+
+enum EstadoPedidoEnum
+{
+    PENDIENTE = 0;
+    CONFIRMADO = 1;
+    EN_PREPARACION = 2;
+    EN_CAMINO = 3;
+    ENTREGADO = 4;
+}
